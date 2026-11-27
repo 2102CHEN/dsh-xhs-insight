@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Collection insight",
+    "description": "Reads your own Xiaohongshu collections through your logged-in Chrome: titles, descriptions, likes, comment counts and comment text. Filter by keyword, run rule-based statistics, then hand the brief to the current model. Data stays on this machine.",
+    "detail": "docs/DETAIL.md"
+  }
+}

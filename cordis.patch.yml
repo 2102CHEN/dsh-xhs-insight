@@ -1,0 +1,5 @@
+- insert:
+    - id: xhs-insight
+      name: dsh-xhs-insight
+      config:
+        maxNotes: 100

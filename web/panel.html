@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>收藏洞察 · 小红书收藏分析</title>
+<style>
+:root{
+  --serif:"Songti SC","STSong","Noto Serif SC",Georgia,serif;
+  --bg:#F7F4F0; --surface:#FFFFFF; --surface-2:#FAF7F3; --ink:#1A1518; --ink-2:#4B434A; --ink-3:#8A8088;
+  --line:#E9E2DA; --line-strong:#D9D0C6; --accent:#DE3F58; --accent-2:#FBEAEC;
+  --ok:#2E8C7E; --warn:#C08A2A; --bad:#C0492F;
+  --shadow:0 1px 2px rgba(26,21,24,.04),0 12px 30px -22px rgba(26,21,24,.4);
+  --r:14px;
+}
+[data-theme=dark]{
+  --bg:#121014; --surface:#1A171C; --surface-2:#221E25; --ink:#F2EDE7; --ink-2:#C6BDC3; --ink-3:#8C828B;
+  --line:#2B252C; --line-strong:#3B343C; --accent:#FF5F72; --accent-2:#2C1B20;
+  --ok:#4FBFA9; --warn:#E0AE4B; --bad:#EF7A63;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 16px 40px -24px rgba(0,0,0,.9);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+a{color:inherit}
+.hidden{display:none!important}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;height:62px;padding:0 24px;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-size:17px;letter-spacing:.01em}
+.brand svg{width:22px;height:22px;fill:var(--accent)}
+.status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-3);padding-left:10px;border-left:1px solid var(--line)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ink-3)}
+.dot.live{background:var(--ok);box-shadow:0 0 0 3px color-mix(in oklab,var(--ok) 18%,transparent)}
+.dot.busy{background:var(--warn);animation:pulse 1.2s infinite}
+.dot.err{background:var(--bad)}
+@keyframes pulse{50%{opacity:.35}}
+.spacer{flex:1}
+.meta{font-size:12px;color:var(--ink-3);text-align:right;line-height:1.35}
+.btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);font-size:13px;font-weight:500;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--ink-3);color:var(--ink)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.primary:hover{opacity:.88}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sm{height:28px;padding:0 10px;font-size:12px;border-radius:8px}
+.progress{position:fixed;top:62px;left:0;right:0;height:2px;background:transparent;z-index:21}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+main{max-width:1420px;margin:0 auto;padding:22px 24px 60px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);min-width:0}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px}
+.kw{position:relative;flex:1;min-width:240px}
+.kw input{width:100%;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--surface);padding:0 12px 0 34px;font-size:13.5px;color:var(--ink);outline:none}
+.kw input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-2)}
+.kw svg{position:absolute;left:11px;top:11px;width:16px;height:16px;stroke:var(--ink-3);fill:none;stroke-width:1.7}
+.seg{display:inline-flex;padding:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:9px}
+.seg button{border:0;background:transparent;color:var(--ink-3);font-size:12.5px;padding:6px 11px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+select{height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:12.5px;padding:0 8px;cursor:pointer}
+.check{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);cursor:pointer}
+.check input{accent-color:var(--accent)}
+.limit{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.limit input{width:66px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:12.5px;padding:0 8px;outline:none;font-variant-numeric:tabular-nums}
+.limit input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-2)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.kpi{padding:15px 18px 13px}
+.kpi .k{font-size:12px;color:var(--ink-3)}
+.kpi .v{font-family:var(--serif);font-size:32px;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:14px;color:var(--ink-3);margin-left:3px;font-family:-apple-system,sans-serif}
+.kpi .s{font-size:11.5px;color:var(--ink-3);margin-top:3px}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.panel{padding:14px 16px 16px}
+.panel h3{margin:0 0 10px;font-size:12px;font-weight:600;color:var(--ink-2);letter-spacing:.04em}
+.panel h3 span{float:right;color:var(--ink-3);font-weight:400;letter-spacing:0}
+.rows{display:flex;flex-direction:column;gap:7px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 1fr 34px;gap:8px;align-items:center;font-size:12px}
+.row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-2)}
+.row .bar{height:6px;border-radius:3px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.row .bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.row .c{text-align:right;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.sent-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--surface-2);gap:2px;margin:4px 0 12px}
+.sent-bar i{display:block;height:100%}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-3)}
+.legend b{color:var(--ink-2);font-weight:500;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
+.list-head{display:flex;align-items:center;justify-content:space-between;padding:15px 18px 0}
+.list-head h2{margin:0;font-size:14px;font-weight:600}
+.list-head .cnt{font-size:12px;color:var(--ink-3)}
+.notes{display:flex;flex-direction:column;padding:6px 0 4px}
+.note{padding:13px 18px;border-top:1px solid var(--line)}
+.note:first-child{border-top:0}
+.note .t{font-size:13.5px;font-weight:600;line-height:1.5;color:var(--ink);text-decoration:none;display:block}
+.note .t:hover{color:var(--accent)}
+.note .m{display:flex;gap:12px;margin-top:4px;font-size:11.5px;color:var(--ink-3);flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.note .m b{color:var(--ink-2);font-weight:500}
+.note .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:11px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.note .desc{margin:7px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note.open .desc{-webkit-line-clamp:unset;overflow:visible}
+.more{margin-top:6px;border:0;background:none;color:var(--ink-3);font-size:11.5px;cursor:pointer;padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+.more:hover{color:var(--accent)}
+.comments{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.cm{font-size:12px;color:var(--ink-2);line-height:1.65}
+.cm b{color:var(--ink-3);font-weight:400;margin-right:6px}
+.cm .likes{color:var(--ink-3);font-size:11px;margin-left:6px}
+.analysis-card{position:sticky;top:76px;padding:16px 18px}
+.analysis-card h2{margin:0 0 4px;font-size:14px;font-weight:600}
+.analysis-card p.hint{margin:0 0 10px;font-size:11.5px;color:var(--ink-3);line-height:1.6}
+textarea{width:100%;min-height:92px;resize:vertical;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);padding:10px 11px;font:12.5px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--ink);outline:none}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-2)}
+.scope{margin-top:10px;display:flex;width:100%}
+.scope button{flex:1;padding:6px 8px}
+.examples{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.examples button{border:1px solid var(--line);background:var(--surface);color:var(--ink-3);font-size:11px;padding:3px 8px;border-radius:999px;cursor:pointer;transition:.14s}
+.examples button:hover{border-color:var(--accent);color:var(--accent)}
+.model-note{margin:10px 0 0;font-size:11px;color:var(--ink-3)}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions .btn{flex:1}
+.out{margin-top:12px;font-size:12.5px;line-height:1.75;color:var(--ink-2);border-top:1px solid var(--line);padding-top:12px;max-height:52vh;overflow:auto}
+.out h1,.out h2,.out h3{font-size:13px;margin:12px 0 6px;color:var(--ink)}
+.out p{margin:0 0 8px}
+.out ul{margin:0 0 8px;padding-left:18px}
+.out li{margin:2px 0}
+.out strong{color:var(--ink)}
+.out code{background:var(--surface-2);padding:1px 4px;border-radius:4px;font-size:11.5px}
+.empty{padding:56px 24px;text-align:center}
+.empty h2{font-family:var(--serif);font-size:22px;margin:0 0 8px}
+.empty p{color:var(--ink-3);font-size:13px;margin:0 auto 18px;max-width:50ch;line-height:1.8}
+.empty ol{text-align:left;display:inline-block;color:var(--ink-2);font-size:13px;line-height:2;margin:0 0 20px;padding-left:20px}
+.banner{display:flex;gap:9px;align-items:flex-start;padding:11px 15px;border-radius:11px;font-size:12.5px;line-height:1.65;border:1px solid color-mix(in oklab,var(--warn) 32%,var(--line));background:color-mix(in oklab,var(--warn) 8%,transparent);color:var(--ink-2)}
+.banner.err{border-color:color-mix(in oklab,var(--bad) 32%,var(--line));background:color-mix(in oklab,var(--bad) 8%,transparent)}
+.banner b{color:var(--ink)}
+.foot{font-size:11px;color:var(--ink-3);text-align:center;padding-top:6px;line-height:1.8}
+body.embed main{padding:12px 12px 36px;gap:10px}
+body.embed .topbar{height:54px;padding:0 14px;gap:10px}
+body.embed .foot{display:none}
+body.embed .kpis,body.embed .strip{gap:10px}
+body.embed .brand{font-size:15px}
+body.embed .meta{font-size:11px}
+
+@media (max-width:1120px){
+  .kpis,.strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid2{grid-template-columns:minmax(0,1fr)}
+  .analysis-card{position:static}
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6.1 6.7.9-4.9 4.7 1.2 6.6L12 17.8 6.1 20.9l1.2-6.6L2.4 9.6l6.7-.9z"/></svg>
+    收藏洞察
+  </div>
+  <div class="status"><span class="dot" id="dot"></span><span id="statusText">正在载入…</span></div>
+  <div class="spacer"></div>
+  <div class="meta" id="meta"></div>
+  <button class="btn primary" id="syncBtn">同步收藏</button>
+  <button class="btn hidden" id="stopBtn">停止</button>
+</div>
+<div class="progress"><i id="prog"></i></div>
+
+<main>
+  <section class="card controls">
+    <div class="kw">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.4 4.4"/></svg>
+      <input id="kw" placeholder="关键词筛选，逗号分隔，例如：防晒, 敏感肌, 露营">
+    </div>
+    <div class="seg" id="modeSeg">
+      <button data-mode="any" aria-pressed="true">命中任一</button>
+      <button data-mode="all" aria-pressed="false">全部命中</button>
+    </div>
+    <select id="days">
+      <option value="0">不限时间</option>
+      <option value="30">近 30 天</option>
+      <option value="90">近 90 天</option>
+      <option value="365">近一年</option>
+    </select>
+    <label class="check"><input type="checkbox" id="inComments"> 也匹配评论</label>
+    <label class="check" title="同步时只读取标题或作者命中关键词的笔记，跳过其余"><input type="checkbox" id="syncFilter" checked> 同步只读命中</label>
+    <label class="limit" title="本次同步最多读取多少条，上限 500">上限 <input type="number" id="limit" min="1" max="500" step="10" value="100"></label>
+    <button class="btn" id="applyBtn">筛选</button>
+  </section>
+
+  <div id="banner"></div>
+
+  <section class="kpis" id="kpis"></section>
+  <section class="strip" id="strip"></section>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="list-head">
+        <h2>命中笔记</h2>
+        <span class="cnt" id="count"></span>
+      </div>
+      <div class="notes" id="notes"></div>
+    </section>
+
+    <section class="card analysis-card">
+      <h2>文本分析</h2>
+      <p class="hint">样本＝一次调用最快；全文＝逐批读完全部结果；Agent＝开一个带工具的子会话，能自己查数据、搜插件、跑 skill。</p>
+      <textarea id="instruction" placeholder="例如：总结这些收藏反映出的消费偏好；找出反复出现的品牌和价格带；评论里在担心什么；给 3 条可执行建议。"></textarea>
+      <div class="examples" id="examples">
+        <button type="button">总结消费偏好</button>
+        <button type="button">选题重复度</button>
+        <button type="button">评论区在担心什么</button>
+        <button type="button">给 3 条行动建议</button>
+      </div>
+      <div class="seg scope" id="scopeSeg">
+        <button data-scope="sample" aria-pressed="true">样本</button>
+        <button data-scope="full" aria-pressed="false">全文</button>
+        <button data-scope="agent" aria-pressed="false" title="启动带工具的子会话：可查数据、搜插件、跑 skill">Agent</button>
+      </div>
+      <div class="actions">
+        <button class="btn" id="ruleBtn">只看规则</button>
+        <button class="btn primary" id="analyzeBtn">规则 + 模型深读</button>
+      </div>
+      <div class="out hidden" id="out"></div>
+    </section>
+  </div>
+
+  <div class="foot">
+    只读取你自己账号可见的收藏，数据存在本机。浏览器窗口由插件启动，首次需要扫码登录；抓取节奏刻意放慢，仍建议低频使用。
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const fmt = n => n >= 10000 ? (n / 10000).toFixed(1).replace('.0', '') + '万' : String(n ?? 0);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+if (new URLSearchParams(location.search).get('embed') === '1') document.body.classList.add('embed');
+const sessionId = new URLSearchParams(location.search).get('session') || '';
+const state = { mode: 'any', notes: [], total: 0, report: null, syncing: false, poll: null, limit: 30, config: {} };
+
+function theme(force) {
+  if (force) { document.documentElement.dataset.theme = force; return; }
+  try {
+    const parentTheme = window.parent && window.parent !== window && window.parent.document.documentElement.dataset.theme;
+    if (parentTheme) { document.documentElement.dataset.theme = parentTheme; return; }
+  } catch (e) { /* cross-origin parent */ }
+  if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+}
+theme();
+try { new MutationObserver(() => theme()).observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) {}
+
+function setStatus(kind, text) {
+  $('#dot').className = 'dot ' + kind;
+  $('#statusText').textContent = text;
+}
+function banner(html, isErr) {
+  const box = $('#banner');
+  if (!html) { box.innerHTML = ''; return; }
+  const div = el('div', 'banner' + (isErr ? ' err' : ''));
+  div.innerHTML = html;
+  box.replaceChildren(div);
+}
+
+async function getState() {
+  const res = await fetch('/xhs-insight/api/state');
+  return res.json();
+}
+
+function renderSync(s) {
+  const running = s.phase === 'running';
+  state.syncing = running;
+  $('#syncBtn').disabled = running;
+  $('#syncBtn').textContent = running ? '同步中…' : '同步收藏';
+  $('#stopBtn').classList.toggle('hidden', !running);
+  if (running) {
+    setStatus('busy', s.message || '同步中…');
+    const pct = s.total ? Math.min(100, Math.round(s.progress / s.total * 100)) : 8;
+    $('#prog').style.width = pct + '%';
+    if (/登录/.test(s.message || '')) banner('浏览器窗口已打开。<b>请在窗口里扫码登录小红书</b>，登录后会自动继续读取。');
+    else banner('');
+  } else {
+    $('#prog').style.width = '0%';
+    if (s.phase === 'error') { setStatus('err', '同步失败'); banner('<b>同步失败：</b>' + esc(s.error || s.message), true); }
+    else if (s.phase === 'done') setStatus('live', s.message || '已同步');
+    else setStatus('', '待同步');
+  }
+}
+
+async function loadState() {
+  try {
+    const st = await getState();
+    state.total = st.notes;
+    const when = st.syncedAt ? new Date(st.syncedAt).toLocaleString('zh-CN', { hour12: false }) : '从未同步';
+    $('#meta').innerHTML = st.notes
+      ? '库内 <b>' + st.notes + '</b> 条 · 上次同步 ' + esc(when) + '<br>账号 ' + (st.userId ? esc(String(st.userId).slice(0, 8)) + '…' : '未知')
+      : '还没有本地数据';
+    state.config = st.config || {};
+    if (st.config && st.config.maxNotes) $('#limit').value = String(Math.min(500, st.config.maxNotes));
+    renderSync(st.status);
+    if (st.status.phase === 'idle' && st.notes) setStatus('live', '已就绪 · ' + st.notes + ' 条');
+    if (st.status.phase === 'running' && !state.poll) startPolling();
+    if (!st.notes) { renderEmpty(); return; }
+    if (!state.notes.length) await loadNotes();
+  } catch (e) {
+    setStatus('err', '无法连接宿主');
+    banner('<b>读不到插件接口：</b>' + esc(e.message), true);
+  }
+}
+
+function startPolling() {
+  if (state.poll) return;
+  let lastProgress = -1, busy = false;
+  state.poll = setInterval(async () => {
+    try {
+      const st = await getState();
+      state.total = st.notes;
+      renderSync(st.status);
+      // Show notes as they are read: every finished note refreshes the list.
+      if (st.status.phase === 'running' && st.notes > 0 && st.status.progress !== lastProgress && !busy) {
+        lastProgress = st.status.progress;
+        busy = true;
+        await loadNotes().catch(() => {});
+        busy = false;
+      }
+      if (st.status.phase !== 'running') {
+        clearInterval(state.poll); state.poll = null;
+        await loadState();
+      }
+    } catch (e) { /* keep polling */ }
+  }, 1500);
+}
+
+async function loadNotes() {
+  const q = new URLSearchParams({
+    keywords: $('#kw').value.trim(),
+    mode: state.mode,
+    days: $('#days').value,
+    includeComments: $('#inComments').checked ? '1' : '0',
+  });
+  const res = await fetch('/xhs-insight/api/notes?' + q);
+  const data = await res.json();
+  state.notes = data.notes || [];
+  state.report = data.report;
+  renderAll(data);
+}
+
+function renderEmpty() {
+  $('#kpis').replaceChildren();
+  $('#strip').replaceChildren();
+  $('#notes').replaceChildren();
+  const box = el('div', 'empty');
+  box.innerHTML = `
+    <h2>还没有可分析的收藏</h2>
+    <p>这个插件用你自己的 Chrome 会话读取你自己的收藏夹，不经过任何第三方服务器。第一次使用需要三步：</p>
+    <ol>
+      <li>点右上角「同步收藏」，会弹出一个 Chrome 窗口</li>
+      <li>在那个窗口里扫码登录小红书（只需一次，之后会记住）</li>
+      <li>插件自动滚动收藏页、逐条打开笔记读正文和评论</li>
+    </ol>
+    <p style="margin-bottom:0">首次同步 30 条约需 4–6 分钟；之后会很快。</p>`;
+  $('#notes').appendChild(box);
+  $('#count').textContent = '';
+  banner('');
+  setStatus('', '待同步');
+}
+
+function renderAll(data) {
+  const r = state.report;
+  const list = state.notes;
+  const count = r ? r.total : list.length;
+  $('#count').textContent = count + ' / ' + state.total + ' 条';
+  $('#syncBtn').disabled = false;
+
+  if (!count) {
+    $('#kpis').replaceChildren();
+    $('#strip').replaceChildren();
+    $('#notes').replaceChildren(el('div', 'empty', '没有匹配的笔记，换个关键词或选择「不限时间」。'));
+    return;
+  }
+
+  /* KPI */
+  const kpis = [
+    ['命中笔记', count, '条', '共 ' + state.total + ' 条收藏'],
+    ['总点赞', fmt(r.likes), '', '平均 ' + fmt(r.avgLikes) + ' / 条'],
+    ['总评论', fmt(r.comments), '', '平均 ' + fmt(r.avgComments) + ' / 条'],
+    ['有正文', r.withDesc, '条', '用于文本分析'],
+  ];
+  $('#kpis').replaceChildren(...kpis.map(([k, v, u, s]) => {
+    const c = el('div', 'card kpi');
+    c.innerHTML = `<div class="k">${k}</div><div class="v">${v}${u ? `<small>${u}</small>` : ''}</div><div class="s">${s}</div>`;
+    return c;
+  }));
+
+  /* strip */
+  $('#strip').replaceChildren(bars('标签 Top', r.topTags, 6), bars('作者 Top', r.topAuthors, 6), sentiment(r), bars('价格带', r.priceBands.map(p => ({ name: p.name + ' 元', count: p.count })), 5));
+  if (r.keywordHits && r.keywordHits.length) $('.strip').appendChild(bars('关键词命中', r.keywordHits, 6));
+  else if (r.phrases && r.phrases.length && r.total >= 4) $('.strip').appendChild(bars('高频词组', r.phrases, 6));
+
+  /* notes */
+  state.limit = 30;
+  renderNotes(list);
+}
+
+function bars(title, items, max) {
+  const card = el('div', 'card panel');
+  const h = el('h3', '', title);
+  card.appendChild(h);
+  const top = (items || []).slice(0, max);
+  if (!top.length) { card.appendChild(el('div', 'row', '无')); return card; }
+  const maxV = Math.max(...top.map(t => t.count), 1);
+  const rows = el('div', 'rows');
+  for (const t of top) {
+    const row = el('div', 'row');
+    const n = el('span', 'n', t.name); n.title = t.name;
+    const bar = el('span', 'bar'); const i = el('i'); i.style.width = Math.round(t.count / maxV * 100) + '%'; bar.appendChild(i);
+    const c = el('span', 'c', String(t.count));
+    row.append(n, bar, c);
+    rows.appendChild(row);
+  }
+  card.appendChild(rows);
+  return card;
+}
+
+function sentiment(r) {
+  const card = el('div', 'card panel');
+  card.appendChild(el('h3', '', '情绪词分布'));
+  const s = r.sentiments || {};
+  const total = (s.positive || 0) + (s.neutral || 0) + (s.negative || 0) + (s.mixed || 0) || 1;
+  const bar = el('div', 'sent-bar');
+  const parts = [['positive', 'var(--ok)'], ['neutral', 'var(--line-strong)'], ['mixed', 'var(--warn)'], ['negative', 'var(--bad)']];
+  for (const [k, color] of parts) {
+    if (!s[k]) continue;
+    const i = el('i'); i.style.width = (s[k] / total * 100) + '%'; i.style.background = color; bar.appendChild(i);
+  }
+  card.appendChild(bar);
+  const legend = el('div', 'legend');
+  const names = { positive: '正面', neutral: '中立', mixed: '褒贬都有', negative: '负面' };
+  for (const [k] of parts) if (s[k]) { const sp = el('span'); sp.innerHTML = names[k] + ' <b>' + s[k] + '</b>'; legend.appendChild(sp); }
+  card.appendChild(legend);
+  return card;
+}
+
+function renderNotes(list, append) {
+  const box = $('#notes');
+  if (!append) { box.replaceChildren(); box.dataset.rendered = '0'; }
+  const from = Number(box.dataset.rendered || 0);
+  const slice = list.slice(from, from + state.limit);
+  slice.forEach(n => {
+    const art = el('article', 'note');
+    const a = el('a', 't', n.title || '(无标题)');
+    a.href = n.url || '#'; a.target = '_blank'; a.rel = 'noreferrer';
+    art.appendChild(a);
+
+    const m = el('div', 'm');
+    m.innerHTML = `<span>赞 <b>${fmt(n.likes)}</b></span><span>藏 <b>${fmt(n.collected)}</b></span><span>评 <b>${fmt(n.commentsCount)}</b></span><span>@${esc(n.author || '未知')}</span>`;
+    art.appendChild(m);
+
+    if (n.tags && n.tags.length) {
+      const tags = el('div', 'tags');
+      n.tags.slice(0, 8).forEach(t => tags.appendChild(el('span', 'tag', t)));
+      art.appendChild(tags);
+    }
+    if (n.desc) art.appendChild(el('p', 'desc', n.desc));
+
+    const comments = n.comments || [];
+    if (comments.length) {
+      const more = el('button', 'more', `展开 ${comments.length} 条评论`);
+      more.onclick = () => {
+        const open = art.classList.toggle('open');
+        more.textContent = open ? '收起评论' : `展开 ${comments.length} 条评论`;
+        let cm = art.querySelector('.comments');
+        if (open && !cm) {
+          cm = el('div', 'comments');
+          comments.forEach(c => {
+            const div = el('div', 'cm');
+            div.innerHTML = `<b>${esc(c.author || '匿名')}</b>${esc(c.content || '')}<span class="likes">♡ ${fmt(c.likes)}</span>`;
+            cm.appendChild(div);
+          });
+          art.appendChild(cm);
+        }
+        if (cm) cm.classList.toggle('hidden', !open);
+      };
+      art.appendChild(more);
+    }
+    box.appendChild(art);
+  });
+  box.dataset.rendered = String(from + slice.length);
+  const oldMore = box.querySelector('.load-more');
+  if (oldMore) oldMore.remove();
+  if (from + slice.length < list.length) {
+    const more = el('button', 'more load-more', `再显示 ${Math.min(state.limit, list.length - from - slice.length)} 条（共 ${list.length} 条）`);
+    more.style.margin = '12px 18px 14px';
+    more.onclick = () => renderNotes(list, true);
+    box.appendChild(more);
+  }
+}
+
+/* ---------- markdown (tiny, safe) ---------- */
+function md(text) {
+  const lines = String(text || '').split('\n');
+  const out = [];
+  let inList = false;
+  for (const raw of lines) {
+    let line = esc(raw);
+    line = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
+    if (/^#{1,4}\s+/.test(line)) {
+      if (inList) { out.push('</ul>'); inList = false; }
+      out.push('<h3>' + line.replace(/^#{1,4}\s+/, '') + '</h3>');
+      continue;
+    }
+    if (/^\s*[-*]\s+/.test(line)) {
+      if (!inList) { out.push('<ul>'); inList = true; }
+      out.push('<li>' + line.replace(/^\s*[-*]\s+/, '') + '</li>');
+      continue;
+    }
+    if (inList) { out.push('</ul>'); inList = false; }
+    if (line.trim()) out.push('<p>' + line + '</p>');
+  }
+  if (inList) out.push('</ul>');
+  return out.join('');
+}
+
+function ruleOnly() {
+  const r = state.report;
+  const out = $('#out');
+  out.classList.remove('hidden');
+  if (!r) { out.innerHTML = '<p style="color:var(--warn)">还没有筛选结果。</p>'; return; }
+  const parts = [`<p style="color:var(--ink-3);font-size:11.5px">规则统计：${r.total} 条 · 赞 ${fmt(r.likes)} · 评 ${fmt(r.comments)} · 平均赞 ${fmt(r.avgLikes)}</p>`];
+  if (r.topTags.length) parts.push('<p><strong>标签</strong>：' + r.topTags.slice(0, 8).map(t => esc(t.name) + '(' + t.count + ')').join('、') + '</p>');
+  if (r.topAuthors.length) parts.push('<p><strong>作者</strong>：' + r.topAuthors.slice(0, 5).map(t => esc(t.name) + '(' + t.count + ')').join('、') + '</p>');
+  if (r.priceBands.length) parts.push('<p><strong>价格带</strong>：' + r.priceBands.map(t => esc(t.name) + '(' + t.count + ')').join('、') + '</p>');
+  if (r.keywordHits.length) parts.push('<p><strong>关键词</strong>：' + r.keywordHits.map(t => esc(t.name) + '(' + t.count + ')').join('、') + '</p>');
+  out.innerHTML = parts.join('');
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function runAnalyze(useModel) {
+  if (!useModel) { ruleOnly(); return; }
+  const btn = $('#analyzeBtn');
+  const scope = document.querySelector('#scopeSeg button[aria-pressed="true"]')?.dataset.scope || 'sample';
+  const out = $('#out');
+  const old = btn.textContent;
+  btn.disabled = true; btn.textContent = '分析中…';
+  out.classList.remove('hidden');
+  out.innerHTML = '<p style="color:var(--ink-3)">正在准备材料…</p>';
+
+  try {
+    const res = await fetch('/xhs-insight/api/analyze', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        keywords: $('#kw').value.trim(),
+        mode: state.mode,
+        days: Number($('#days').value) || 0,
+        instruction: $('#instruction').value.trim(),
+        scope,
+        session: sessionId,
+      }),
+    });
+    const started = await res.json();
+    if (!res.ok || started.error) throw new Error(started.error || ('HTTP ' + res.status));
+
+    for (;;) {
+      await sleep(1200);
+      const st = await (await fetch('/xhs-insight/api/analyze/status')).json();
+      if (st.phase === 'done') {
+        out.innerHTML = md(st.text) + '<p class="model-note">由 ' + esc(st.model?.provider || '') + ' · ' + esc(st.model?.model || '') + ' 生成 · 覆盖 ' + st.count + ' 条' + (st.batches ? ` · ${st.batches} 批` : '') + '</p>';
+        break;
+      }
+      if (st.phase === 'error') { out.innerHTML = '<p style="color:var(--bad)">分析失败：' + esc(st.error) + '</p>'; break; }
+      out.innerHTML = '<p style="color:var(--ink-3)">' +
+        (st.stage === '子会话分析' ? '子会话在查数据、调工具，可能要几分钟…' :
+          esc(st.stage || '分析中') + (st.total > 1 ? ` ${st.progress}/${st.total}` : '') + ' · 覆盖 ' + (st.count || 0) + ' 条…') + '</p>';
+    }
+  } catch (e) {
+    out.innerHTML = '<p style="color:var(--bad)">分析失败：' + esc(e.message) + '</p>';
+  } finally {
+    btn.disabled = false; btn.textContent = old;
+  }
+}
+
+/* ---------- events ---------- */
+$('#modeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.mode = b.dataset.mode;
+  [...document.querySelectorAll('#modeSeg button')].forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+});
+$('#applyBtn').addEventListener('click', () => loadNotes().catch(e => banner('<b>筛选失败：</b>' + esc(e.message), true)));
+$('#kw').addEventListener('keydown', e => { if (e.key === 'Enter') $('#applyBtn').click(); });
+$('#syncBtn').addEventListener('click', async () => {
+  $('#syncBtn').disabled = true;
+  const maxNotes = Math.min(500, Math.max(1, Number($('#limit').value) || 100));
+  const keywords = $('#syncFilter').checked ? $('#kw').value.trim() : '';
+  try {
+    const res = await fetch('/xhs-insight/api/sync', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ maxNotes, keywords, withComments: !state.config || state.config.withComments !== false }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.reason || '启动失败');
+    banner('');
+    startPolling();
+  } catch (e) {
+    banner('<b>无法启动同步：</b>' + esc(e.message), true);
+    $('#syncBtn').disabled = false;
+  }
+});
+$('#stopBtn').addEventListener('click', async () => {
+  await fetch('/xhs-insight/api/stop', { method: 'POST' });
+});
+$('#examples').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const ta = $('#instruction');
+  const add = { '总结消费偏好': '总结这批收藏反映出的消费偏好：品类、价格带、反复出现的品牌，并指出不寻常的地方。',
+    '选题重复度': '找出选题高度重复的笔记，说明重复的模式，以及哪些角度还没被覆盖。',
+    '评论区在担心什么': '读评论区，归纳大家在犹豫、担心、反对什么，按出现频率排序并各举一条评论作证据。',
+    '给 3 条行动建议': '基于这批收藏，给出 3 条具体可执行的建议，每条说明依据。' }[b.textContent] || b.textContent;
+  ta.value = ta.value.trim() ? ta.value.trim() + '\n' + add : add;
+  ta.focus();
+});
+$('#ruleBtn').addEventListener('click', () => runAnalyze(false));
+$('#analyzeBtn').addEventListener('click', () => runAnalyze(true));
+$('#scopeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  [...document.querySelectorAll('#scopeSeg button')].forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+});
+
+loadState();
+</script>
+</body>
+</html>
