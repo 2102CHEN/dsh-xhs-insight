@@ -10,6 +10,7 @@
     "./icon": "./icon.svg"
   },
   "files": [
+    "screenshots.json",
     "index.js",
     "client.js",
     "cordis.patch.yml",
@@ -62,5 +63,17 @@
   "scripts": {
     "sync": "node bin/sync.mjs",
     "check": "node --check index.js && node --check client.js && node --check src/cdp.mjs && node --check src/xhs.mjs && node --check src/analyze.mjs && node --check src/store.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "*",
+    "@deepseek-ai/dsh-tools": "*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-tools": {
+      "optional": true
+    }
   }
 }
